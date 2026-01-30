@@ -56,19 +56,106 @@ What we expect:
 4. FMA, only ``c*d + (a*b)``
 
 
+Additional Test Functions
+-------------------------
+
+Beyond the basic product tests, several additional functions are provided to
+test more complex FMA patterns:
+
+``do_fma(a, b, c)``
+   Basic FMA expression: ``a + b*c``
+
+``do_chain(a, b, c, d)``
+   Chained multiply-adds testing sequential FMA opportunities:
+   ``a*b + b*c + c*d``
+
+``do_nested(a, b, c, d)``
+   Nested FMA pattern (Horner-style polynomial evaluation):
+   ``((a*b + c)*d) + a``
+
+``do_ring(a, b, c, d)``
+   Ring sum with cyclic multiply-add pattern:
+   ``a*b + b*c + c*d + d*a``
+
+``do_cross(a, b, c, d)``
+   Cross products testing multiple independent FMAs:
+   ``(a*b)*(c*d) + a*c + b*d``
+
+``do_accum(a, b, c, d)``
+   Accumulation pattern simulating realistic HPC workloads::
+
+      f = a*b + c
+      f = f*d + a
+      f = f*b + c
+
+``do_poly(a, b, c, d)``
+   Polynomial-like evaluation:
+   ``a + b*d + c*d*d``
+
+``do_accum128(a, b, c, d)``
+   Same as ``do_accum`` but using 128-bit (quad) precision.
+
+``do_accum4(a, b, c, d)``
+   Extended iterative accumulation with 4 iterations::
+
+      f = a*b + c
+      f = f*d + a
+      f = f*b + c
+      f = f*d + a
+      f = f*b + c
+
+``do_accum4_128(a, b, c, d)``
+   Same as ``do_accum4`` but using 128-bit (quad) precision.
+
+
 Platforms
 ---------
 
-======== ======== ====================================
-Compiler Version  Flags
-======== ======== ====================================
-GFortran 13.1.1   ``-O2 -mfma``
-Intel    2021.9.0 ``-O2 -mfma -assume protect_parens``
-Nvidia   22.7     ``-O0`` (``-Mfma`` is default)
-Cray     15.0.1   (``-O2 -fma``, failed to use FMA)
-======== ======== ====================================
+The Makefile provides multiple build targets for each compiler, with different
+FMA configurations. Note that the Cray targets require the loading of the
+appropriate ``craype-X86`` module for the target CPU architecture.
 
-CPU: AMD EPYC 7662
+**Cray FTN (Version 21.x) targets:**
+
+================ ============================================================
+Target           Flags
+================ ============================================================
+cray-default     ``-sdefault64``
+cray-intolerant  ``-sdefault64 -hflex_mp=intolerant``
+cray-tolerant    ``-sdefault64 -hflex_mp=tolerant``
+cray-nofma       ``-sdefault64 -hflex_mp=tolerant -hnofma``
+cray-fma         ``-sdefault64 -hflex_mp=tolerant -hfma``
+================ ============================================================
+
+**Flang (Version 23.0) targets:**
+
+============== ==================================================================
+Target         Flags
+============== ==================================================================
+flang-default  ``-march=native -fdefault-real-8 -fdefault-integer-8``
+flang-fma      ``-march=native -fdefault-real-8 -fdefault-integer-8 -ffp-contract=fast``
+flang-nofma    ``-march=native -fdefault-real-8 -fdefault-integer-8 -ffp-contract=off``
+============== ==================================================================
+
+**GFortran (Version 15.2.1) targets:**
+
+================ =====================================================
+Target           Flags
+================ =====================================================
+gfortran-default ``-march=native -fdefault-real-8``
+gfortran-fma     ``-march=native -fdefault-real-8 -mfma``
+gfortran-nofma   ``-march=native -fdefault-real-8 -mno-fma``
+================ =====================================================
+
+**Intel ifx (Version 2025.3.2) targets:**
+
+=========== =========================================
+Target      Flags
+=========== =========================================
+ifx-default ``-march=native -r8``
+ifx-fma     ``-march=native -r8 -mfma``
+ifx-nofma   ``-march=native -r8 -mno-fma``
+=========== =========================================
 
 
 Results
@@ -98,21 +185,28 @@ Intel::
    (c*d) +  a*b : -4.9303806576313238E-32 (B970000000000000)
 
 
-Nvidia::
+Cray::
 
     a*b  +  c*d :  0.0000000000000000E+00 (0000000000000000)
-    c*d  +  a*b : -4.9303806576313238E-32 (B970000000000000)
+    c*d  +  a*b :  0.0000000000000000E+00 (0000000000000000)
    (a*b) + (c*d):  0.0000000000000000E+00 (0000000000000000)
-   (c*d) + (a*b): -4.9303806576313238E-32 (B970000000000000)
+   (c*d) + (a*b):  0.0000000000000000E+00 (0000000000000000)
     a*b  + (c*d):  0.0000000000000000E+00 (0000000000000000)
-    c*d  + (a*b): -4.9303806576313238E-32 (B970000000000000)
+    c*d  + (a*b):  0.0000000000000000E+00 (0000000000000000)
    (a*b) +  c*d :  0.0000000000000000E+00 (0000000000000000)
-   (c*d) +  a*b : -4.9303806576313238E-32 (B970000000000000)
+   (c*d) +  a*b :  0.0000000000000000E+00 (0000000000000000)
+   
 
+Flang::
 
-Cray
-
-I have not yet been able to get this compiler to generate FMA bytecode.
+    a*b  +  c*d : -4.9303806576313238E-32 (B970000000000000)
+    c*d  +  a*b :  0.0000000000000000E+00 (0000000000000000)
+   (a*b) + (c*d): -4.9303806576313238E-32 (B970000000000000)
+   (c*d) + (a*b):  0.0000000000000000E+00 (0000000000000000)
+    a*b  + (c*d): -4.9303806576313238E-32 (B970000000000000)
+    c*d  + (a*b):  0.0000000000000000E+00 (0000000000000000)
+   (a*b) +  c*d : -4.9303806576313238E-32 (B970000000000000)
+   (c*d) +  a*b :  0.0000000000000000E+00 (0000000000000000)
 
 
 Discussion
@@ -188,16 +282,8 @@ should unambiguously compute ``c*d`` before applying the FMA.  However, this is
 not the case in some of the tested compilers, which appear to aggressively
 apply FMAs where possible.
 
-This is still under investigation, and produces different results.
-
-In principle, this could be resolved with parentheses; that is,::
-
-   s = a*b + (c*d)
-
-should unambiguously compute ``c*d`` before applying the FMA.  However, not all
-compilers appear to respect this.
-
-This is still under investigation.
+This is still under investigation, and produces different results with different
+compilers.
 
 
 Contact
