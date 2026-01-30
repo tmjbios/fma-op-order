@@ -159,34 +159,21 @@ gfortran-nofma:
 # Intel Fortran targets
 ifx-default:
 	$(RM) *.o *.mod
-	@$(MAKE) ifx-default.exe FC=ifort FCFLAGS="$(OPTIMIZE) -march=native -r8"
+	@$(MAKE) ifx-default.exe FC=ifx FCFLAGS="$(OPTIMIZE) -march=native -r8"
 	ifx -c $(OPTIMIZE) -march=native -r8 -S fma.f90
 	mv fma.s fma-ifx-default.s
 
 ifx-fma:
 	$(RM) *.o *.mod
-	@$(MAKE) ifx-fma.exe FC=ifort FCFLAGS="$(OPTIMIZE) -march=native -r8 -mfma"
+	@$(MAKE) ifx-fma.exe FC=ifx FCFLAGS="$(OPTIMIZE) -march=native -r8 -mfma"
 	ifx -c $(OPTIMIZE) -march=native -r8 -mfma -S fma.f90
 	mv fma.s fma-ifx-fma.s
 
 ifx-nofma:
 	$(RM) *.o *.mod
-	@$(MAKE) ifx-nofma.exe FC=ifort FCFLAGS="$(OPTIMIZE) -march=native -r8 -mno-fma"
+	@$(MAKE) ifx-nofma.exe FC=ifx FCFLAGS="$(OPTIMIZE) -march=native -r8 -mno-fma"
 	ifx -c $(OPTIMIZE) -march=native -r8 -mno-fma -S fma.f90
 	mv fma.s fma-ifx-nofma.s
-
-# NVIDIA Fortran targets
-#nvfortran:
-#	@$(MAKE) a.out FC=nvfortran FCFLAGS="-O0 -r8"
-#	nvfortran -c -O0 -r8 -S -o fma-nvfortran.s fma.f90
-#
-#nvfortran-nofma:
-#	@$(MAKE) a.out FC=nvfortran FCFLAGS="-O0 -Mnofma -r8"
-#	nvfortran -c -O0 -Mnofma -r8 -S -o fma-nvfortran-nofma.s fma.f90
-#
-#nvfortran-fma:
-#	@$(MAKE) a.out FC=nvfortran FCFLAGS="-O0 -Mfma -r8"
-#	nvfortran -c -O0 -Mfma -r8 -S -o fma-nvfortran-fma.s fma.f90
 
 # Build rules
 %.exe: main.o fma.o
