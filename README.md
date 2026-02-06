@@ -1,22 +1,19 @@
 # Fused multiply-add Order of Operations
 
-This is a small program which attempts to detect the order of operations in
-expressions containing FMAs.
+This is a small reopo which attempts to detect the order of operations in expressions containing FMAs. Note that this update is currently under development, and therefore the results, outputs, comments, and discussion may be incomplete and/or inaccurate.
 
 
 ## Summary
 
-This program is intended to demonstrate the ambiguous order of operations of
-the following expression when FMAs are enabled::
+This repo is intended to demonstrate the ambiguous order of operations of
+the following expression (or similar) when FMAs are enabled::
 
 ```
    a*b + c*d
 ```
 
 and the ways in which various compilers handle parentheses inside of such
-expressions.
-
-The GNU and Intel compilers appear to both respect parentheses and utilize FMAs when the appropriate flags are provided.  Other compilers are being investigated.
+expressions. In addition to examiniation of the resulting output, we attach the assembly output from certain compilations in order to examime choices made by various optimizations.
 
 
 ## Example
@@ -32,7 +29,7 @@ We compute the expression above using the following values::
 
 When FMAs are disabled, the residual term in ``a*b`` is dropped.  When FMAs are enabled, it persists into the final value.
 
-Four functions are created to compute the following expressions:
+Four primary functions are created to compute the following expressions:
 
 ```
     a * b  +  c * d
@@ -54,50 +51,72 @@ Four functions are created to compute the following expressions:
 Beyond the basic product tests, several additional functions are provided to test more complex FMA patterns:
 
 `do_fma(a, b, c)`
-   Basic FMA expression: `a + b*c
+   Basic FMA expression:
+```
+    a + b*c
+```
+
 
 `do_chain(a, b, c, d)`
    Chained multiply-adds testing sequential FMA opportunities:
-   `a*b + b*c + c*d`
+```
+    a*b + b*c + c*d
+```
+
 
 `do_nested(a, b, c, d)`
    Nested FMA pattern (Horner-style polynomial evaluation):
-   `((a*b + c)*d) + a`
+```
+    ((a*b + c)*d) + a
+```
+
 
 `do_ring(a, b, c, d)`
    Ring sum with cyclic multiply-add pattern:
-   `a*b + b*c + c*d + d*a`
+```
+    a*b + b*c + c*d + d*a
+```
+
 
 `do_cross(a, b, c, d)`
    Cross products testing multiple independent FMAs:
-   `(a*b)*(c*d) + a*c + b*d`
+```
+    (a*b)*(c*d) + a*c + b*d
+```
+
 
 `do_accum(a, b, c, d)`
    Accumulation pattern simulating realistic HPC workloads::
 ```
-      f = a*b + c
-      f = f*d + a
-      f = f*b + c
+    f = a*b + c
+    f = f*d + a
+    f = f*b + c
 ```
+
 
 `do_poly(a, b, c, d)`
    Polynomial-like evaluation:
-   `a + b*d + c*d*d`
+```
+    a + b*d + c*d*d
+```
+
 
 `do_accum128(a, b, c, d)`
-   Same as `do_accum but using 128-bit (quad) precision.
+   Same as `do_accum()` but using 128-bit (quad) precision.
+
 
 `do_accum4(a, b, c, d)`
    Extended iterative accumulation with 4 iterations::
-
-      f = a*b + c
-      f = f*d + a
-      f = f*b + c
-      f = f*d + a
-      f = f*b + c
+```
+    f = a*b + c
+    f = f*d + a
+    f = f*b + c
+    f = f*d + a
+    f = f*b + c
+```
 
 `do_accum4_128(a, b, c, d)`
-   Same as `do_accum4 but using 128-bit (quad) precision.
+   Same as `do_accum4()` but using 128-bit (quad) precision.
 
 
 ## Platforms
@@ -105,7 +124,7 @@ Beyond the basic product tests, several additional functions are provided to tes
 The Makefile provides multiple build targets for each listed compiler, with different FMA configurations.
 
 
-### Cray FTN (Version 21.x) targets:
+### Cray FTN (Version 20.x) targets:
 Note that the Cray targets require the loading of the appropriate `craype-X86` module for the target CPU architecture.
 ```
 ================ ============================================================
