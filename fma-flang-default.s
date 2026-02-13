@@ -245,5 +245,5 @@ _QMfma_testPdo_accum4_128:
 .Lfunc_end13:
 	.size	_QMfma_testPdo_accum4_128, .Lfunc_end13-_QMfma_testPdo_accum4_128
 
-	.ident	"flang version 23.0.0 (git@github.com:tmjbios/llvm-project.git 7d9f72026ab09fb93592584ad9770ac302421ead)"
+	.ident	"flang version 23.0.0 (git@github.com:tmjbios/llvm-project.git 4dc4abc09453fa8ea2a3d38783261f50f0be8c40)"
 	.section	".note.GNU-stack","",@progbits

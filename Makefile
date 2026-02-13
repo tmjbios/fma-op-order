@@ -6,6 +6,9 @@
 # Global optimization level (can be overridden, e.g., OPTIMIZE="-O3" or OPTIMIZE="-O0")
 OPTIMIZE ?= -O3
 
+# Flang parentheses protection (can be overridden, e.g., PARENS="-fprotect-parens")
+PARENS ?= -fno-protect-parens
+
 # Check which compilers are available
 FTN_EXISTS      := $(shell command -v ftn      2>/dev/null)
 GFORTRAN_EXISTS := $(shell command -v gfortran 2>/dev/null)
@@ -71,6 +74,7 @@ help:
 	@echo ""
 	@echo "Environment variables:"
 	@echo "  OPTIMIZE           : Optimization level (e.g., OPTIMIZE=\"-O3\" make gfortran)"
+	@echo "  PARENS             : (Flang only) parens protection (default: -fno-protect-parens)"
 
 # Build with all available compilers
 all: $(ALL_TARGETS)
@@ -121,20 +125,20 @@ cray-fma:
 # Flang target
 flang-default:
 	$(RM) *.o *.mod
-	@$(MAKE) flang-default.exe FC=flang FCFLAGS="$(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8"
-	flang $(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 -S fma.f90
+	@$(MAKE) flang-default.exe FC=flang FCFLAGS="$(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 $(PARENS)"
+	flang $(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 $(PARENS) -S fma.f90
 	mv fma.s fma-flang-default.s
 
 flang-fma:
 	$(RM) *.o *.mod
-	@$(MAKE) flang-fma.exe FC=flang FCFLAGS="$(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 -ffp-contract=fast"
-	flang $(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 -ffp-contract=fast -S fma.f90
+	@$(MAKE) flang-fma.exe FC=flang FCFLAGS="$(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 $(PARENS) -ffp-contract=fast"
+	flang $(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 $(PARENS) -ffp-contract=fast -S fma.f90
 	mv fma.s fma-flang-fma.s
 
 flang-nofma:
 	$(RM) *.o *.mod
-	@$(MAKE) flang-nofma.exe FC=flang FCFLAGS="$(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 -ffp-contract=off"
-	flang $(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 -ffp-contract=off -S fma.f90
+	@$(MAKE) flang-nofma.exe FC=flang FCFLAGS="$(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 $(PARENS) -ffp-contract=off"
+	flang $(OPTIMIZE) -march=native -fdefault-real-8 -fdefault-integer-8 $(PARENS) -ffp-contract=off -S fma.f90
 	mv fma.s fma-flang-nofma.s
 
 # GFortran targets
@@ -188,4 +192,4 @@ fma.s: fma.f90
 	$(FC) -c $(FCFLAGS) -S  $<
 
 clean:
-	$(RM) *.exe *.o *.mod fma.s fma-*.s
+	$(RM) *.exe *.o *.mod fma.s
